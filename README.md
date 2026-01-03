@@ -1,2 +1,2 @@
 # Result
-Small Result&lt;T> implementation
+Small generic Result implementation
