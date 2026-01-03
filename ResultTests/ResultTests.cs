@@ -1,38 +1,38 @@
-﻿using Result;
+﻿using ResultCore;
 
 namespace ResultTests;
 
 public class ResultTests
 {
     [Fact]
-    public void Success_HasSuccessState()
+    public void Success_HasOkState()
     {
         // Arrange, Act
-        var result = Result<int>.Success(42);
+        var result = Result.Ok(42);
 
         // Assert
-        Assert.True(result.IsSuccess);
-        Assert.False(result.IsFailure);
+        Assert.True(result.IsOk);
+        Assert.False(result.IsError);
         Assert.Equal(42, result.Value);
     }
 
     [Fact]
-    public void Failure_HasFailureState()
+    public void Err_HasErrState()
     {
         // Arrange, Act
-        var result = Result<int>.Failure("error");
+        var result = Result.Err<int>("error");
 
         // Assert
-        Assert.False(result.IsSuccess);
-        Assert.True(result.IsFailure);
+        Assert.False(result.IsOk);
+        Assert.True(result.IsError);
         Assert.Equal("error", result.Error);
     }
 
     [Fact]
-    public void AccessingValue_OnFailure_Throws()
+    public void AccessingValue_OnErr_Throws()
     {
         // Arrange, Act
-        var result = Result<int>.Failure("boom");
+        var result = Result.Err<int>("boom");
 
         // Assert
         Assert.Throws<InvalidOperationException>(() => { _ = result.Value; });
@@ -40,20 +40,20 @@ public class ResultTests
 
 
     [Fact]
-    public void AccessingError_OnSuccess_Throws()
+    public void AccessingError_OnOk_Throws()
     {
         // Arrange, Act
-        var result = Result<int>.Success(10);
+        var result = Result.Ok(10);
 
         // Assert
         Assert.Throws<InvalidOperationException>(() => { _ = result.Error; });
     }
 
     [Fact]
-    public void Match_OnSuccess_CallsSuccessFunc()
+    public void Match_OnOk_CallsOkFunc()
     {
         // Arrange
-        var result = Result<int>.Success(3);
+        var result = Result.Ok(3);
 
         // Act
         var text = result.Match(
@@ -65,10 +65,10 @@ public class ResultTests
     }
 
     [Fact]
-    public void Match_OnFailure_CallsFailureFunc()
+    public void Match_OnErr_CallsErrFunc()
     {
         // Arrange
-        var result = Result<int>.Failure("fail");
+        var result = Result.Err<int>("fail");
 
         // Act
         var text = result.Match(
@@ -80,81 +80,81 @@ public class ResultTests
     }
 
     [Fact]
-    public void Map_OnSuccess_TransformsValue()
+    public void Map_OnOk_TransformsValue()
     {
         // Arrange
-        var result = Result<int>.Success(2);
+        var result = Result.Ok(2);
 
         // Act
         var mapped = result.Map(x => x * 10);
 
         // Assert
-        Assert.True(mapped.IsSuccess);
+        Assert.True(mapped.IsOk);
         Assert.Equal(20, mapped.Value);
     }
 
     [Fact]
-    public void Map_OnFailure_PropagatesError()
+    public void Map_OnErr_PropagatesError()
     {
         // Arrange
-        var result = Result<int>.Failure("nope");
+        var result = Result.Err<int>("nope");
 
         // Act
         var mapped = result.Map(x => x * 10);
 
         // Assert
-        Assert.True(mapped.IsFailure);
+        Assert.True(mapped.IsError);
         Assert.Equal("nope", mapped.Error);
     }
 
     [Fact]
-    public void Bind_OnSuccess_ChainsResult()
+    public void Bind_OnOk_ChainsResult()
     {
         // Arrange
-        var result = Result<int>.Success(5);
+        var result = Result.Ok(5);
 
         // Act
         var chained = result.Bind(x =>
             x > 0
-                ? Result<string>.Success("ok")
-                : Result<string>.Failure("bad"));
+                ? Result.Ok("ok")
+                : Result.Err<string>("bad"));
 
         // Assert
-        Assert.True(chained.IsSuccess);
+        Assert.True(chained.IsOk);
         Assert.Equal("ok", chained.Value);
     }
 
     [Fact]
-    public void Bind_OnFailure_PropagatesError()
+    public void Bind_OnErr_PropagatesError()
     {
         // Arrange
-        var result = Result<int>.Failure("initial");
+        var result = Result.Err<int>("initial");
 
         // Act
         var chained = result.Bind(_ =>
-            Result<string>.Success("never called"));
+            Result.Ok("never called"));
 
         // Assert
-        Assert.True(chained.IsFailure);
+        Assert.True(chained.IsError);
         Assert.Equal("initial", chained.Error);
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public void Failure_WithInvalidError_Throws(string error)
+    public void Err_WithInvalidError_Throws(string error)
     {
         // Arrange, Act, Assert
         Assert.Throws<ArgumentException>(() =>
-            Result<int>.Failure(error!));
+            Result.Err<int>(error!));
     }
 
     [Fact]
-    public void Map_OnFailure_DoesNotCallMap()
+    public void Map_OnErr_DoesNotCallMap()
     {
         // Arrange
         var called = false;
-        var result = Result<int>.Failure("err");
+        var result = Result.Err<int>("err");
 
         // Act
         var mapped = result.Map(x =>
@@ -165,71 +165,21 @@ public class ResultTests
 
         // Assert
         Assert.False(called);
-        Assert.True(mapped.IsFailure);
+        Assert.True(mapped.IsError);
     }
 
     [Fact]
-    public void Result_CannotBeSuccessAndFailure()
+    public void Result_CannotBeOkAndErr()
     {
         // Arrange, Act
-        var success = Result<int>.Success(1);
-        var failure = Result<int>.Failure("err");
+        var ok = Result.Ok(1);
+        var failure = Result.Err<int>("err");
 
         // Assert
-        Assert.True(success.IsSuccess);
-        Assert.False(success.IsFailure);
+        Assert.True(ok.IsOk);
+        Assert.False(ok.IsError);
 
-        Assert.True(failure.IsFailure);
-        Assert.False(failure.IsSuccess);
-    }
-
-    [Fact]
-    public void Deconstruct_OnSuccess_ReturnsSuccessStateValueAndNullError()
-    {
-        var result = Result<int>.Success(42);
-
-        var (isSuccess, value, error) = result;
-
-        Assert.True(isSuccess);
-        Assert.Equal(42, value);
-        Assert.Null(error);
-    }
-
-    [Fact]
-    public void Deconstruct_OnFailure_ReturnsFailureStateDefaultValueAndError()
-    {
-        var result = Result<int>.Failure("boom");
-
-        var (isSuccess, value, error) = result;
-
-        Assert.False(isSuccess);
-        Assert.Equal(0, value);
-        Assert.Equal("boom", error);
-    }
-
-    [Fact]
-    public void Deconstruct_OnFailure_SetsReferenceValueToNull()
-    {
-        var result = Result<string>.Failure("error");
-
-        var (_, value, _) = result;
-
-        Assert.Null(value);
-    }
-
-    [Fact]
-    public void Deconstruct_NeverReturnsValueAndErrorTogether()
-    {
-        var success = Result<int>.Success(1);
-        var failure = Result<int>.Failure("err");
-
-        var (_, successValue, successError) = success;
-        var (_, failureValue, failureError) = failure;
-
-        Assert.NotNull(successValue);
-        Assert.Null(successError);
-
-        Assert.Equal(0, failureValue);
-        Assert.NotNull(failureError);
+        Assert.True(failure.IsError);
+        Assert.False(failure.IsOk);
     }
 }

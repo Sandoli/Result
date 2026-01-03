@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Result", "Result\Result.csproj", "{1BD57027-1574-498C-A7D8-CEF4C79EC8AF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResultCore", "ResultCore\ResultCore.csproj", "{1BD57027-1574-498C-A7D8-CEF4C79EC8AF}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ResultTests", "ResultTests\ResultTests.csproj", "{B3C14249-E999-4164-9C6E-D42CCA2992B4}"
 EndProject

@@ -1,28 +1,31 @@
-﻿namespace Result;
+﻿namespace ResultCore;
+
+public static class Result
+{
+    public static Result<T> Ok<T>(T value) => Result<T>.Ok(value);
+
+    public static Result<T> Err<T>(string error) => Result<T>.Err(error);
+}
 
 public readonly struct Result<T>
 {
     private readonly T _value;
     private readonly string? _error;
 
-    public bool IsSuccess { get; }
-    public bool IsFailure => !IsSuccess;
+    public bool IsOk { get; }
+    public bool IsError => !IsOk;
 
     public T Value =>
-        IsSuccess
-            ? _value
-            : throw new InvalidOperationException("Result is a failure.");
+        IsOk ? _value : throw new InvalidOperationException("Result is a failure.");
 
     public string Error =>
-        IsFailure
-            ? _error!
-            : throw new InvalidOperationException("Result is a success.");
+        IsError ? _error! : throw new InvalidOperationException("Result is a success.");
 
     private Result(T value)
     {
         _value = value;
         _error = null;
-        IsSuccess = true;
+        IsOk = true;
     }
 
     private Result(string error)
@@ -32,15 +35,15 @@ public readonly struct Result<T>
 
         _value = default!;
         _error = error;
-        IsSuccess = false;
+        IsOk = false;
     }
 
-    public static Result<T> Success(T value)
+    internal static Result<T> Ok(T value)
     {
         return new Result<T>(value);
     }
 
-    public static Result<T> Failure(string error)
+    internal static Result<T> Err(string error)
     {
         return new Result<T>(error);
     }
@@ -52,30 +55,30 @@ public readonly struct Result<T>
         ArgumentNullException.ThrowIfNull(onSuccess);
         ArgumentNullException.ThrowIfNull(onFailure);
 
-        return IsSuccess ? onSuccess(_value) : onFailure(_error!);
+        return IsOk ? onSuccess(_value) : onFailure(_error!);
     }
 
     public Result<TResult> Map<TResult>(Func<T, TResult> map)
     {
         ArgumentNullException.ThrowIfNull(map);
 
-        return IsSuccess
-            ? Result<TResult>.Success(map(_value))
-            : Result<TResult>.Failure(_error!);
+        return IsOk
+            ? Result<TResult>.Ok(map(_value))
+            : Result<TResult>.Err(_error!);
     }
 
     public Result<TResult> Bind<TResult>(Func<T, Result<TResult>> bind)
     {
         ArgumentNullException.ThrowIfNull(bind);
 
-        return IsSuccess
+        return IsOk
             ? bind(_value)
-            : Result<TResult>.Failure(_error!);
+            : Result<TResult>.Err(_error!);
     }
 
     public bool TryGetValue(out T value)
     {
-        if (IsSuccess)
+        if (IsOk)
         {
             value = _value;
             return true;
@@ -87,25 +90,6 @@ public readonly struct Result<T>
 
     public static implicit operator Result<T>(T value)
     {
-        return Success(value);
-    }
-
-    public void Deconstruct(
-        out bool isSuccess,
-        out T value,
-        out string? error)
-    {
-        isSuccess = IsSuccess;
-
-        if (IsSuccess)
-        {
-            value = _value;
-            error = null;
-        }
-        else
-        {
-            value = default!;
-            error = _error;
-        }
+        return Ok(value);
     }
 }

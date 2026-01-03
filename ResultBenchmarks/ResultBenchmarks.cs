@@ -1,5 +1,5 @@
 using BenchmarkDotNet.Attributes;
-using Result;
+using ResultCore;
 
 namespace ResultBenchmarks;
 
@@ -8,12 +8,12 @@ public class ResultBenchmarks
 {
     private Result<int> _failure;
     private Result<int> _success;
-
+    
     [GlobalSetup]
     public void Setup()
     {
-        _success = Result<int>.Success(42);
-        _failure = Result<int>.Failure("error");
+        _success = Result.Ok(42);
+        _failure = Result.Err<int>("error");
     }
 
     // -------------------------
@@ -23,13 +23,13 @@ public class ResultBenchmarks
     [Benchmark]
     public Result<int> Create_Success()
     {
-        return Result<int>.Success(42);
+        return Result.Ok(42);
     }
 
     [Benchmark]
     public Result<int> Create_Failure()
     {
-        return Result<int>.Failure("error");
+        return Result.Err<int>("error");
     }
 
     // -------------------------
@@ -71,13 +71,13 @@ public class ResultBenchmarks
     [Benchmark]
     public Result<int> Bind_Success()
     {
-        return _success.Bind(x => Result<int>.Success(x + 1));
+        return _success.Bind(x => Result.Ok(x + 1));
     }
 
     [Benchmark]
     public Result<int> Bind_Failure()
     {
-        return _failure.Bind(x => Result<int>.Success(x + 1));
+        return _failure.Bind(x => Result.Ok(x + 1));
     }
 
     // Comparisons

@@ -6,6 +6,6 @@ public static class Program
 {
     public static void Main()
     {
-        BenchmarkRunner.Run<ResultBenchmarks>();
+        BenchmarkRunner.Run<JsonParsingBenchmarks>();
     }
 }
